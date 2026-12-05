@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import express from 'express';
 import { initDatabase, DB_PATH } from './db';
@@ -27,8 +28,17 @@ if (fs.existsSync(distDir)) {
   });
 }
 
-app.listen(PORT, () => {
-  console.log(`AgriCore Fertilizer Shop Server listening on http://localhost:${PORT}`);
+app.listen(PORT, '0.0.0.0', () => {
+  console.log(`HARI HARA FERTILIZERS Server listening on:`);
+  console.log(`  Computer: http://localhost:${PORT}`);
+  const nets = os.networkInterfaces();
+  for (const ifaces of Object.values(nets)) {
+    for (const iface of ifaces ?? []) {
+      if (iface.family === 'IPv4' && !iface.internal) {
+        console.log(`  Mobile (same Wi-Fi): http://${iface.address}:${PORT}`);
+      }
+    }
+  }
   console.log(`SQLite database file: ${DB_PATH}`);
 });
 

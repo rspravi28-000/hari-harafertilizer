@@ -708,7 +708,7 @@ export const Shop3DViewer: React.FC<Shop3DViewerProps> = ({
         <div
           ref={mountRef}
           className="campus-viewport"
-          style={{ height: '430px', touchAction: 'none' }}
+          style={{ touchAction: 'none' }}
           aria-label="Interactive moving 3D fertilizer shop and stock racks"
         />
       )}

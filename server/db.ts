@@ -588,6 +588,7 @@ function seedInitialData(): void {
           sup1,
           today,
           samplePurchaseTotal,
+          0,
           samplePurchaseTotal,
           samplePurchaseTotal,
           'Initial sample opening stock purchase',

@@ -308,19 +308,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ settings, user, what
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
               {areas.map((a) => (
-                <div
-                  key={a.id}
-                  style={{
-                    display: 'grid',
-                    gridTemplateColumns: '1fr 1.5fr auto',
-                    gap: '10px',
-                    alignItems: 'end',
-                    padding: '10px',
-                    borderRadius: '10px',
-                    border: '1px solid var(--border-holo)',
-                    background: 'var(--bg-subcard)',
-                  }}
-                >
+                <div key={a.id} className="area-edit-row">
                   <label className="field">
                     Area Name ({a.building_type})
                     <input

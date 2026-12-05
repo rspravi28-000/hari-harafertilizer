@@ -470,7 +470,7 @@ export const SalesPage: React.FC<SalesPageProps> = ({
                         </button>
                       </div>
 
-                      <div style={{ display: 'grid', gridTemplateColumns: '1.4fr 0.75fr 0.85fr', gap: '8px' }}>
+                      <div className="cart-line-grid">
                         <label className="field">
                           Batch Selection (FEFO)
                           <select
