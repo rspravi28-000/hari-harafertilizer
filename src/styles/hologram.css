@@ -1,9 +1,19 @@
-:root {
+:root,
+[data-theme='dark'] {
+  --bg-page: radial-gradient(circle at 18% 12%, #0a2d2b 0%, #05161c 45%, #030b0f 100%);
   --bg-deep: #041014;
   --bg-navy: #071921;
-  --bg-panel: rgba(8, 28, 34, 0.8);
+  --bg-sidebar: rgba(4, 17, 22, 0.88);
+  --bg-topbar: rgba(4, 17, 22, 0.78);
+  --bg-panel: rgba(8, 28, 34, 0.82);
   --bg-panel-solid: #0a2229;
+  --bg-subcard: rgba(5, 20, 26, 0.82);
   --bg-elevated: rgba(12, 41, 48, 0.88);
+  --bg-input: rgba(4, 15, 19, 0.88);
+  --bg-btn: rgba(12, 41, 48, 0.78);
+  --bg-table-head: rgba(6, 24, 30, 0.96);
+  --bg-dropdown: rgba(6, 22, 28, 0.98);
+  --bg-modal: #071b21;
   --border-holo: rgba(34, 211, 238, 0.24);
   --border-lime: rgba(132, 204, 22, 0.28);
   --cyan: #22d3ee;
@@ -14,6 +24,9 @@
   --amber-soft: rgba(251, 191, 36, 0.16);
   --rose: #fb7185;
   --rose-soft: rgba(251, 113, 133, 0.16);
+  --banner-text: #fef3c7;
+  --err-text: #ffe4e6;
+  --ok-text: #ecfccb;
   --text-main: #ecfdf5;
   --text-muted: #94b8b4;
   --text-dim: #648c88;
@@ -24,6 +37,40 @@
   --font-display: 'Space Grotesk', system-ui, -apple-system, sans-serif;
   --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+}
+
+[data-theme='light'] {
+  --bg-page: radial-gradient(circle at 18% 12%, #dff6ee 0%, #eef8fc 48%, #f4f7fb 100%);
+  --bg-deep: #eef8fc;
+  --bg-navy: #e2f3f7;
+  --bg-sidebar: rgba(255, 255, 255, 0.9);
+  --bg-topbar: rgba(255, 255, 255, 0.88);
+  --bg-panel: rgba(255, 255, 255, 0.88);
+  --bg-panel-solid: #ffffff;
+  --bg-subcard: rgba(240, 249, 251, 0.92);
+  --bg-elevated: rgba(232, 246, 249, 0.96);
+  --bg-input: #ffffff;
+  --bg-btn: rgba(237, 248, 250, 0.96);
+  --bg-table-head: #e6f4f6;
+  --bg-dropdown: rgba(255, 255, 255, 0.99);
+  --bg-modal: #ffffff;
+  --border-holo: rgba(14, 116, 144, 0.24);
+  --border-lime: rgba(21, 128, 61, 0.28);
+  --cyan: #0284c7;
+  --cyan-soft: rgba(2, 132, 199, 0.11);
+  --lime: #15803d;
+  --lime-soft: rgba(21, 128, 61, 0.12);
+  --amber: #b45309;
+  --amber-soft: rgba(217, 119, 6, 0.13);
+  --rose: #be123c;
+  --rose-soft: rgba(225, 29, 72, 0.12);
+  --banner-text: #78350f;
+  --err-text: #881337;
+  --ok-text: #14532d;
+  --text-main: #0f2925;
+  --text-muted: #466663;
+  --text-dim: #688784;
+  --shadow-holo: 0 10px 28px rgba(15, 41, 37, 0.08), 0 0 18px rgba(2, 132, 199, 0.06);
 }
 
 *,
@@ -37,7 +84,7 @@ body {
   margin: 0;
   padding: 0;
   min-height: 100%;
-  background: radial-gradient(circle at 18% 12%, #0a2d2b 0%, #05161c 45%, #030b0f 100%);
+  background: var(--bg-page);
   color: var(--text-main);
   font-family: var(--font-sans);
   font-size: 15px;
@@ -147,7 +194,7 @@ th.num {
   display: flex;
   flex-direction: column;
   padding: 20px 16px;
-  background: rgba(4, 17, 22, 0.88);
+  background: var(--bg-sidebar);
   backdrop-filter: blur(16px);
   border-right: 1px solid var(--border-holo);
   overflow-y: auto;
@@ -259,9 +306,9 @@ th.num {
   justify-content: space-between;
   gap: 12px;
   padding: 14px 24px;
-  background: rgba(4, 17, 22, 0.76);
+  background: var(--bg-topbar);
   backdrop-filter: blur(14px);
-  border-bottom: 1px solid rgba(34, 211, 238, 0.16);
+  border-bottom: 1px solid var(--border-holo);
 }
 
 .topbar-left {
@@ -417,7 +464,7 @@ th.num {
   padding: 9px 15px;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border-holo);
-  background: rgba(12, 41, 48, 0.75);
+  background: var(--bg-btn);
   color: var(--text-main);
   font-family: var(--font-sans);
   font-size: 0.88rem;
@@ -448,9 +495,9 @@ th.num {
 }
 
 .btn-danger {
-  background: rgba(251, 113, 133, 0.16);
+  background: var(--rose-soft);
   border-color: rgba(251, 113, 133, 0.45);
-  color: #fecdd3;
+  color: var(--rose);
 }
 
 .btn-sm {
@@ -475,8 +522,8 @@ textarea {
   min-height: 42px;
   padding: 9px 11px;
   border-radius: var(--radius-sm);
-  border: 1px solid rgba(34, 211, 238, 0.25);
-  background: rgba(4, 15, 19, 0.86);
+  border: 1px solid var(--border-holo);
+  background: var(--bg-input);
   color: var(--text-main);
   font-family: var(--font-sans);
   font-size: 0.92rem;
@@ -505,7 +552,7 @@ table {
 }
 
 thead th {
-  background: rgba(6, 24, 30, 0.95);
+  background: var(--bg-table-head);
   color: var(--text-muted);
   font-weight: 600;
   font-size: 0.76rem;
@@ -513,7 +560,7 @@ thead th {
   letter-spacing: 0.05em;
   text-align: left;
   padding: 11px 12px;
-  border-bottom: 1px solid rgba(34, 211, 238, 0.2);
+  border-bottom: 1px solid var(--border-holo);
   white-space: nowrap;
 }
 
@@ -537,8 +584,8 @@ tbody tr:hover {
   padding: 12px 16px;
   border-radius: var(--radius-md);
   border: 1px solid rgba(251, 191, 36, 0.42);
-  background: rgba(251, 191, 36, 0.1);
-  color: #fef3c7;
+  background: var(--amber-soft);
+  color: var(--banner-text);
   font-size: 0.88rem;
 }
 
@@ -546,8 +593,8 @@ tbody tr:hover {
   padding: 10px 14px;
   border-radius: var(--radius-sm);
   border: 1px solid rgba(251, 113, 133, 0.48);
-  background: rgba(251, 113, 133, 0.12);
-  color: #ffe4e6;
+  background: var(--rose-soft);
+  color: var(--err-text);
   font-size: 0.88rem;
 }
 
@@ -555,8 +602,8 @@ tbody tr:hover {
   padding: 10px 14px;
   border-radius: var(--radius-sm);
   border: 1px solid rgba(163, 230, 53, 0.48);
-  background: rgba(163, 230, 53, 0.12);
-  color: #ecfccb;
+  background: var(--lime-soft);
+  color: var(--ok-text);
   font-size: 0.88rem;
 }
 
@@ -578,11 +625,11 @@ tbody tr:hover {
   max-width: 660px;
   max-height: 92vh;
   overflow-y: auto;
-  background: #071b21;
+  background: var(--bg-modal);
   border: 1px solid var(--border-holo);
   border-radius: var(--radius-lg);
   padding: 22px;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65), 0 0 32px rgba(34, 211, 238, 0.12);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45), 0 0 32px rgba(34, 211, 238, 0.12);
 }
 
 .section-header {
@@ -856,8 +903,8 @@ tbody tr:hover {
   gap: 8px;
   padding: 2px 10px;
   border-radius: 10px;
-  border: 1px solid rgba(34, 211, 238, 0.34);
-  background: rgba(4, 16, 22, 0.9);
+  border: 1px solid var(--border-holo);
+  background: var(--bg-input);
   box-shadow: inset 0 0 14px rgba(34, 211, 238, 0.06);
 }
 
@@ -873,11 +920,11 @@ tbody tr:hover {
   right: 0;
   min-width: 320px;
   z-index: 80;
-  background: rgba(6, 22, 28, 0.98);
+  background: var(--bg-dropdown);
   backdrop-filter: blur(18px);
-  border: 1px solid rgba(34, 211, 238, 0.42);
+  border: 1px solid var(--border-holo);
   border-radius: 14px;
-  box-shadow: 0 22px 52px rgba(0, 0, 0, 0.72), 0 0 28px rgba(34, 211, 238, 0.14);
+  box-shadow: 0 22px 52px rgba(0, 0, 0, 0.35), 0 0 28px rgba(34, 211, 238, 0.12);
   overflow: hidden;
 }
 
@@ -886,8 +933,61 @@ tbody tr:hover {
   flex-wrap: wrap;
   gap: 5px;
   padding: 9px 10px;
-  border-bottom: 1px solid rgba(34, 211, 238, 0.16);
-  background: rgba(4, 14, 18, 0.9);
+  border-bottom: 1px solid var(--border-holo);
+  background: var(--bg-table-head);
+}
+
+.theme-switch {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px;
+  border-radius: 10px;
+  border: 1px solid var(--border-holo);
+  background: var(--bg-input);
+  gap: 2px;
+}
+
+.theme-switch button {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 5px 10px;
+  border-radius: 7px;
+  cursor: pointer;
+}
+
+.theme-switch button.active {
+  background: linear-gradient(135deg, #0ea5e9, #10b981);
+  color: #ffffff;
+}
+
+/* Light-mode campus frame refinements */
+[data-theme='light'] .campus-frame {
+  background: linear-gradient(180deg, #e0f2fe 0%, #ecf8f5 100%);
+  box-shadow: 0 12px 30px rgba(15, 41, 37, 0.1);
+}
+
+[data-theme='light'] .campus-header-bar,
+[data-theme='light'] .campus-bottom-bar {
+  background: rgba(255, 255, 255, 0.92);
+}
+
+[data-theme='light'] .campus-tab-btn {
+  background: #f0f9ff;
+  color: #0f2925;
+}
+
+[data-theme='light'] .campus-tab-btn.active-cyan {
+  background: linear-gradient(180deg, #0284c7, #0369a1);
+  color: #ffffff;
+}
+
+[data-theme='light'] .campus-tab-btn.active-amber {
+  background: linear-gradient(180deg, #d97706, #b45309);
+  color: #ffffff;
 }
 
 .global-search-list {

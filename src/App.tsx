@@ -56,6 +56,15 @@ export const App: React.FC = () => {
     if (typeof window === 'undefined') return false;
     return localStorage.getItem('agricore_reduced_motion') === '1';
   });
+  const [theme, setTheme] = useState<'dark' | 'light'>(() => {
+    if (typeof window === 'undefined') return 'dark';
+    return localStorage.getItem('agricore_theme') === 'light' ? 'light' : 'dark';
+  });
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+    localStorage.setItem('agricore_theme', theme);
+  }, [theme]);
 
   useEffect(() => {
     apiRequest<AuthMeResponse>('/api/auth/me')
@@ -150,6 +159,23 @@ export const App: React.FC = () => {
                 <div style={{ color: 'var(--text-muted)' }}>Direct local access (no login)</div>
               </div>
 
+              <div className="theme-switch" role="group" aria-label="Theme mode">
+                <button
+                  type="button"
+                  className={theme === 'dark' ? 'active' : ''}
+                  onClick={() => setTheme('dark')}
+                >
+                  Dark
+                </button>
+                <button
+                  type="button"
+                  className={theme === 'light' ? 'active' : ''}
+                  onClick={() => setTheme('light')}
+                >
+                  Light
+                </button>
+              </div>
+
               <button className="btn btn-sm" type="button" onClick={toggleReducedMotion}>
                 {reducedMotion ? 'Motion: Reduced' : 'Motion: Holographic'}
               </button>
@@ -183,6 +209,22 @@ export const App: React.FC = () => {
               <GlobalSearch settings={settings} onSelectResult={handleGlobalSearchSelect} />
 
               <div className="toolbar">
+                <div className="theme-switch" role="group" aria-label="Switch Dark or Light theme">
+                  <button
+                    type="button"
+                    className={theme === 'dark' ? 'active' : ''}
+                    onClick={() => setTheme('dark')}
+                  >
+                    Dark
+                  </button>
+                  <button
+                    type="button"
+                    className={theme === 'light' ? 'active' : ''}
+                    onClick={() => setTheme('light')}
+                  >
+                    Light
+                  </button>
+                </div>
                 <button className="btn btn-sm" type="button" onClick={() => navigate('purchases')}>
                   + Add Stock
                 </button>
@@ -200,6 +242,7 @@ export const App: React.FC = () => {
                   settings={settings}
                   user={user}
                   reducedMotion={reducedMotion}
+                  theme={theme}
                   initialAreaId={searchFilterHint?.section === 'dashboard' ? searchFilterHint.id : undefined}
                   onNavigate={navigate}
                 />

@@ -317,8 +317,8 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ settings, user, what
                     alignItems: 'end',
                     padding: '10px',
                     borderRadius: '10px',
-                    border: '1px solid rgba(34,211,238,0.18)',
-                    background: 'rgba(4,16,20,0.65)',
+                    border: '1px solid var(--border-holo)',
+                    background: 'var(--bg-subcard)',
                   }}
                 >
                   <label className="field">

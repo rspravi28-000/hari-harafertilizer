@@ -91,6 +91,7 @@ interface DashboardPageProps {
   settings: ShopSettings;
   user: User;
   reducedMotion?: boolean;
+  theme?: 'dark' | 'light';
   initialAreaId?: number;
   onNavigate: (section: NavSection) => void;
 }
@@ -98,6 +99,7 @@ interface DashboardPageProps {
 export const DashboardPage: React.FC<DashboardPageProps> = ({
   settings,
   reducedMotion = false,
+  theme = 'dark',
   initialAreaId,
   onNavigate,
 }) => {
@@ -312,6 +314,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
         onSelectArea={(aid) => setSelectedAreaId(aid)}
         onNavigate={onNavigate}
         reducedMotion={reducedMotion}
+        theme={theme}
       />
 
       {/* Visual Rack Status Menu (Empty / Low / Half / Full — Easy to read at a glance!) */}
@@ -388,8 +391,8 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                   textAlign: 'left',
                   padding: '13px',
                   borderRadius: '12px',
-                  border: isSel ? `2px solid ${fillColor}` : '1px solid rgba(34,211,238,0.22)',
-                  background: isSel ? 'rgba(10, 36, 44, 0.92)' : 'rgba(5, 20, 26, 0.78)',
+                  border: isSel ? `2px solid ${fillColor}` : '1px solid var(--border-holo)',
+                  background: isSel ? 'var(--bg-elevated)' : 'var(--bg-subcard)',
                   color: 'var(--text-main)',
                   cursor: 'pointer',
                   display: 'flex',
@@ -440,8 +443,8 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
               marginTop: '4px',
               padding: '14px',
               borderRadius: '12px',
-              border: '1px solid rgba(34,211,238,0.28)',
-              background: 'rgba(4, 16, 22, 0.85)',
+              border: '1px solid var(--border-holo)',
+              background: 'var(--bg-subcard)',
               display: 'flex',
               flexDirection: 'column',
               gap: '10px',

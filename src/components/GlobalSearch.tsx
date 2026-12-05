@@ -262,3 +262,4 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({ settings, onSelectRe
     </div>
   );
 };
+

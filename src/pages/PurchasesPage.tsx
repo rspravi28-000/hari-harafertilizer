@@ -321,8 +321,8 @@ export const PurchasesPage: React.FC<PurchasesPageProps> = ({ settings }) => {
                       style={{
                         padding: '12px',
                         borderRadius: '11px',
-                        border: '1px solid rgba(34,211,238,0.22)',
-                        background: 'rgba(4,16,20,0.72)',
+                        border: '1px solid var(--border-holo)',
+                        background: 'var(--bg-subcard)',
                         display: 'flex',
                         flexDirection: 'column',
                         gap: '10px',

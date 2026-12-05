@@ -29,6 +29,7 @@ interface Shop3DViewerProps {
   onSelectArea: (areaId: number | null) => void;
   onNavigate: (section: NavSection) => void;
   reducedMotion: boolean;
+  theme?: 'dark' | 'light';
 }
 
 function makeSignTexture(shopName: string, subtitle: string): THREE.CanvasTexture {
@@ -119,6 +120,7 @@ export const Shop3DViewer: React.FC<Shop3DViewerProps> = ({
   onSelectArea,
   onNavigate,
   reducedMotion,
+  theme = 'dark',
 }) => {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const [autoMove, setAutoMove] = useState(!reducedMotion);
@@ -215,38 +217,39 @@ export const Shop3DViewer: React.FC<Shop3DViewerProps> = ({
     container.innerHTML = '';
     container.appendChild(renderer.domElement);
 
+    const isLight = theme === 'light';
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color('#040c14');
-    scene.fog = new THREE.FogExp2('#040c14', 0.022);
+    scene.background = new THREE.Color(isLight ? '#dff3f7' : '#040c14');
+    scene.fog = new THREE.FogExp2(isLight ? '#dff3f7' : '#040c14', isLight ? 0.012 : 0.022);
 
     const camera = new THREE.PerspectiveCamera(44, width / height, 0.1, 120);
 
     // Lighting
-    const ambient = new THREE.AmbientLight('#b8e6f0', 0.85);
+    const ambient = new THREE.AmbientLight(isLight ? '#ffffff' : '#b8e6f0', isLight ? 1.15 : 0.85);
     scene.add(ambient);
 
-    const dirLight = new THREE.DirectionalLight('#ffffff', 1.25);
+    const dirLight = new THREE.DirectionalLight('#ffffff', isLight ? 1.45 : 1.25);
     dirLight.position.set(10, 18, 12);
     dirLight.castShadow = true;
     dirLight.shadow.mapSize.set(1024, 1024);
     scene.add(dirLight);
 
-    const cyanGlow = new THREE.PointLight('#22d3ee', 2.2, 22);
+    const cyanGlow = new THREE.PointLight('#22d3ee', isLight ? 0.9 : 2.2, 22);
     cyanGlow.position.set(-4, 4.5, 4);
     scene.add(cyanGlow);
 
-    const limeGlow = new THREE.PointLight('#a3e635', 1.8, 22);
+    const limeGlow = new THREE.PointLight('#a3e635', isLight ? 0.8 : 1.8, 22);
     limeGlow.position.set(4, 4.2, -3);
     scene.add(limeGlow);
 
     // Ground & Holographic Grid
-    const groundMat = new THREE.MeshStandardMaterial({ color: '#0b1822', roughness: 0.9 });
+    const groundMat = new THREE.MeshStandardMaterial({ color: isLight ? '#cde6e0' : '#0b1822', roughness: 0.9 });
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(56, 56), groundMat);
     ground.rotation.x = -Math.PI / 2;
     ground.receiveShadow = true;
     scene.add(ground);
 
-    const grid = new THREE.GridHelper(48, 32, '#22d3ee', '#0e3442');
+    const grid = new THREE.GridHelper(48, 32, isLight ? '#0284c7' : '#22d3ee', isLight ? '#99c5cc' : '#0e3442');
     grid.position.y = 0.01;
     scene.add(grid);
 
@@ -641,7 +644,7 @@ export const Shop3DViewer: React.FC<Shop3DViewerProps> = ({
       window.removeEventListener('resize', onResize);
       renderer.dispose();
     };
-  }, [rackPlacements, selectedProductId, settings.shop_name, reducedMotion]);
+  }, [rackPlacements, selectedProductId, settings.shop_name, reducedMotion, theme]);
 
   const lat = Number.isFinite(Number(settings.latitude)) ? Number(settings.latitude) : 17.763477;
   const lng = Number.isFinite(Number(settings.longitude)) ? Number(settings.longitude) : 77.713225;
