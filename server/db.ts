@@ -572,13 +572,27 @@ function seedInitialData(): void {
         },
       ];
 
+      const sampleProductIds = new Map<string, number>();
+      const sampleBatchIds = new Map<string, number>();
+      const samplePurchaseTotal = Math.round(
+        sampleProducts.reduce((total, product) => total + product.stock_qty * product.cost_price, 0) * 100
+      ) / 100;
       const today = new Date().toISOString().slice(0, 10);
       const purId = db
         .prepare(
           `INSERT INTO purchases (invoice_no, supplier_id, purchase_date, subtotal, tax_amount, total_amount, paid_amount, notes, created_by)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
         )
-        .run('SAMPLE-PO-001', sup1, today, 2200, 0, 2200, 2200, 'Initial sample opening stock purchase', 'system')
+        .run(
+          'SAMPLE-PO-001',
+          sup1,
+          today,
+          samplePurchaseTotal,
+          samplePurchaseTotal,
+          samplePurchaseTotal,
+          'Initial sample opening stock purchase',
+          'system'
+        )
         .lastInsertRowid as number;
 
       for (const p of sampleProducts) {
@@ -601,6 +615,7 @@ function seedInitialData(): void {
             p.reorder_level,
             p.stock_qty
           ).lastInsertRowid as number;
+        sampleProductIds.set(p.sku, prodId);
 
         const sampleAreaId =
           p.sku === 'FER-DAP-1846'
@@ -629,6 +644,7 @@ function seedInitialData(): void {
             today,
             'Sample batch'
           ).lastInsertRowid as number;
+        sampleBatchIds.set(p.sku, batchId);
 
         db.prepare(
           `INSERT INTO purchase_items (purchase_id, product_id, batch_id, area_id, manufacturer, batch_number, mfg_date, expiry_date, quantity, unit_cost, line_total)
@@ -667,6 +683,11 @@ function seedInitialData(): void {
         ).lastInsertRowid as number;
 
       // Sample partial-credit sale so unpaid customer balance is visible on Dashboard
+      const sampleNpkProductId = sampleProductIds.get('FER-NPK-1919');
+      const sampleNpkBatchId = sampleBatchIds.get('FER-NPK-1919');
+      if (sampleNpkProductId === undefined || sampleNpkBatchId === undefined) {
+        throw new Error('NPK sample product or batch was not created.');
+      }
       const saleId = db
         .prepare(
           `INSERT INTO sales (receipt_no, customer_id, sale_date, subtotal, discount_amount, tax_amount, total_amount, paid_amount, balance_due, payment_method, status, notes, created_by)
@@ -676,16 +697,16 @@ function seedInitialData(): void {
 
       db.prepare(
         `INSERT INTO sale_items (sale_id, product_id, batch_id, quantity, unit_price, tax_rate, tax_amount, line_total)
-         VALUES (?, 3, 3, 5, 29, 0, 0, 145)`
-      ).run(saleId);
+         VALUES (?, ?, ?, 5, 29, 0, 0, 145)`
+      ).run(saleId, sampleNpkProductId, sampleNpkBatchId);
 
       // Update NPK product & batch stock for that sample sale
-      db.prepare(`UPDATE batches SET remaining_qty = remaining_qty - 5 WHERE id = 3`).run();
-      db.prepare(`UPDATE products SET stock_qty = stock_qty - 5 WHERE id = 3`).run();
+      db.prepare(`UPDATE batches SET remaining_qty = remaining_qty - 5 WHERE id = ?`).run(sampleNpkBatchId);
+      db.prepare(`UPDATE products SET stock_qty = stock_qty - 5 WHERE id = ?`).run(sampleNpkProductId);
       db.prepare(
         `INSERT INTO stock_movements (product_id, batch_id, movement_type, qty_delta, quantity_before, quantity_after, reference_type, reference_id, reason, created_by)
-         VALUES (3, 3, 'sale', -5, 24, 19, 'sale', ?, 'Sample sale RCP-SAMPLE-001', 'system')`
-      ).run(saleId);
+         VALUES (?, ?, 'sale', -5, 24, 19, 'sale', ?, 'Sample sale RCP-SAMPLE-001', 'system')`
+      ).run(sampleNpkProductId, sampleNpkBatchId, saleId);
 
       db.prepare(
         `INSERT INTO customer_payments (customer_id, sale_id, amount, payment_method, payment_date, notes, created_by)

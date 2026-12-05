@@ -67,6 +67,16 @@ export const App: React.FC = () => {
   }, [theme]);
 
   useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && mobileMenuOpen) {
+        setMobileMenuOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [mobileMenuOpen]);
+
+  useEffect(() => {
     apiRequest<AuthMeResponse>('/api/auth/me')
       .then((res) => {
         setUser(res.user);
@@ -127,16 +137,27 @@ export const App: React.FC = () => {
           )}
 
           <aside className={`sidebar no-print ${mobileMenuOpen ? 'open' : ''}`} aria-label="Main navigation">
-            <div className="brand-box">
-              <div className="brand-orb">
-                <LeafIcon size={20} />
-              </div>
-              <div style={{ minWidth: 0 }}>
-                <div className="brand-title">{settings.shop_name}</div>
-                <div className="brand-sub">
-                  {settings.country_region} • {settings.currency_code}
+            <div className="brand-box" style={{ justifyContent: 'space-between' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
+                <div className="brand-orb">
+                  <LeafIcon size={20} />
+                </div>
+                <div style={{ minWidth: 0 }}>
+                  <div className="brand-title">{settings.shop_name}</div>
+                  <div className="brand-sub">
+                    {settings.country_region} • {settings.currency_code}
+                  </div>
                 </div>
               </div>
+              <button
+                className="btn btn-sm"
+                type="button"
+                onClick={() => setMobileMenuOpen(false)}
+                aria-label="Close navigation menu"
+                style={{ padding: '4px 9px', minHeight: '30px' }}
+              >
+                ×
+              </button>
             </div>
 
             <nav className="nav-list">
@@ -189,19 +210,23 @@ export const App: React.FC = () => {
                   className="mobile-menu-btn"
                   type="button"
                   onClick={() => setMobileMenuOpen((v) => !v)}
-                  aria-label="Toggle navigation menu"
+                  aria-label="Open menu"
+                  aria-expanded={mobileMenuOpen}
+                  title="Menu"
                 >
                   <MenuIcon />
                 </button>
-                <div>
-                  <div style={{ fontWeight: 700, fontSize: '1rem' }}>
-                    {NAV_ITEMS.find((n) => n.id === section)?.label}
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                  <div className="brand-orb" style={{ width: '34px', height: '34px' }}>
+                    <LeafIcon size={18} />
                   </div>
-                  <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
-                    {settings.shop_name} • Currency: {settings.currency_symbol} • Tax:{' '}
-                    {settings.tax_mode === 'configure_later'
-                      ? 'CONFIGURE LATER'
-                      : `${settings.tax_mode} (${settings.default_tax_rate}%)`}
+                  <div>
+                    <div style={{ fontWeight: 700, fontSize: '0.98rem' }}>
+                      {settings.shop_name}
+                    </div>
+                    <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+                      {NAV_ITEMS.find((n) => n.id === section)?.label} • {settings.currency_symbol}
+                    </div>
                   </div>
                 </div>
               </div>
