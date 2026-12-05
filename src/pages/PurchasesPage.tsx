@@ -13,6 +13,8 @@ const CATEGORIES = [
   'NPK Complex',
   'Micronutrients',
   'Organic & Bio',
+  'Seeds',
+  'Pesticides',
   'Soil Conditioner',
   'Water Soluble',
   'Other',
@@ -193,6 +195,19 @@ export const PurchasesPage: React.FC<PurchasesPageProps> = ({ settings }) => {
     }
   };
 
+  const deletePurchase = async (pu: Purchase) => {
+    if (!window.confirm(`Delete purchase "${pu.invoice_no}" and its linked batches?`)) return;
+    setError('');
+    setNotice('');
+    try {
+      await apiRequest(`/api/purchases/${pu.id}`, { method: 'DELETE' });
+      setNotice(`Removed purchase "${pu.invoice_no}".`);
+      await loadData();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to remove purchase.');
+    }
+  };
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
       <div className="section-header" style={{ marginBottom: 0 }}>
@@ -222,6 +237,7 @@ export const PurchasesPage: React.FC<PurchasesPageProps> = ({ settings }) => {
                 <th className="num">Total</th>
                 <th className="num">Paid</th>
                 <th>By</th>
+                <th>Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -251,6 +267,11 @@ export const PurchasesPage: React.FC<PurchasesPageProps> = ({ settings }) => {
                   </td>
                   <td className="num">{formatMoney(pu.paid_amount, settings)}</td>
                   <td>{pu.created_by}</td>
+                  <td>
+                    <button className="btn btn-sm btn-danger" type="button" onClick={() => deletePurchase(pu)}>
+                      Delete
+                    </button>
+                  </td>
                 </tr>
               ))}
             </tbody>

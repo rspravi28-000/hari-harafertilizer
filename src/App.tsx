@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { apiRequest, getApiBaseUrl } from './api';
+import { apiRequest } from './api';
 import { GlobalSearch, SearchResultItem } from './components/GlobalSearch';
 import { HoloBackdrop } from './components/HoloBackdrop';
 import { LeafIcon, MenuIcon } from './components/Icons';
+import { LoginScreen } from './components/LoginScreen';
 import { SetupBanner } from './components/SetupBanner';
 import { BatchesPage } from './pages/BatchesPage';
 import { CustomersPage } from './pages/CustomersPage';
@@ -28,7 +29,6 @@ interface AuthMeResponse {
   };
   settings: ShopSettings | null;
   whatsapp: WhatsAppStatusInfo | null;
-  ephemeralStorage?: boolean;
 }
 
 const NAV_ITEMS: Array<{ id: NavSection; label: string }> = [
@@ -46,11 +46,14 @@ const NAV_ITEMS: Array<{ id: NavSection; label: string }> = [
 
 export const App: React.FC = () => {
   const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState('');
   const [user, setUser] = useState<User | null>(null);
+  const [shopBanner, setShopBanner] = useState({
+    shop_name: 'HARI HARA FERTILIZERS',
+    country_region: 'Jharasangam, Sangareddy, Telangana, India',
+    currency_symbol: '₹',
+  });
   const [settings, setSettings] = useState<ShopSettings | null>(null);
   const [whatsappStatus, setWhatsappStatus] = useState<WhatsAppStatusInfo | null>(null);
-  const [ephemeralStorage, setEphemeralStorage] = useState(false);
   const [section, setSection] = useState<NavSection>('dashboard');
   const [searchFilterHint, setSearchFilterHint] = useState<{ section: NavSection; text: string; id?: number; stamp: number } | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -84,10 +87,11 @@ export const App: React.FC = () => {
         setUser(res.user);
         setSettings(res.settings);
         setWhatsappStatus(res.whatsapp);
-        setEphemeralStorage(Boolean(res.ephemeralStorage));
-      })
-      .catch((err) => {
-        setLoadError(err instanceof Error ? err.message : 'Unable to connect to shop server.');
+        setShopBanner({
+          shop_name: res.shop.shop_name,
+          country_region: res.shop.country_region,
+          currency_symbol: res.shop.currency_symbol,
+        });
       })
       .finally(() => setLoading(false));
   }, []);
@@ -113,29 +117,38 @@ export const App: React.FC = () => {
     navigate(item.section);
   };
 
+  const handleDemoLogout = async () => {
+    await apiRequest('/api/auth/logout', { method: 'POST' });
+    setUser(null);
+    setMobileMenuOpen(false);
+  };
+
+  const handleResetDemo = async () => {
+    if (!window.confirm('Reset all demo products, sales, customers, and settings back to initial sample data?')) {
+      return;
+    }
+    const res = await apiRequest<{ ok: boolean; settings: ShopSettings }>('/api/demo/reset', { method: 'POST' });
+    setSettings(res.settings);
+    setMobileMenuOpen(false);
+    window.location.reload();
+  };
+
   return (
     <div className={reducedMotion ? 'reduced-motion' : ''}>
       <HoloBackdrop reducedMotion={reducedMotion} />
 
       {loading ? (
         <div style={{ position: 'relative', zIndex: 2, minHeight: '100vh', display: 'grid', placeItems: 'center' }}>
-          <div className="holo-panel">Connecting to shop ledger...</div>
+          <div className="holo-panel">Loading local browser demo...</div>
         </div>
       ) : !user || !settings ? (
-        <div style={{ position: 'relative', zIndex: 2, minHeight: '100vh', display: 'grid', placeItems: 'center', padding: '20px' }}>
-          <div className="holo-panel" style={{ maxWidth: '500px' }}>
-            <h2 style={{ marginBottom: '8px' }}>Backend Connection Issue</h2>
-            <p style={{ color: 'var(--text-muted)', marginTop: 0 }}>
-              {loadError || 'Make sure the backend server is running and reachable.'}
-            </p>
-            <p style={{ color: 'var(--text-muted)', fontSize: '0.88rem' }}>
-              Active API target: <code>{getApiBaseUrl() || '/api (local proxy)'}</code>
-            </p>
-            <button className="btn btn-primary" type="button" onClick={() => window.location.reload()}>
-              Retry Connection
-            </button>
-          </div>
-        </div>
+        <LoginScreen
+          shopBanner={shopBanner}
+          onLoggedIn={(nextUser, nextSettings) => {
+            setUser(nextUser);
+            setSettings(nextSettings);
+          }}
+        />
       ) : (
         <div className="app-shell">
           {mobileMenuOpen && (
@@ -151,7 +164,7 @@ export const App: React.FC = () => {
                 <div style={{ minWidth: 0 }}>
                   <div className="brand-title">{settings.shop_name}</div>
                   <div className="brand-sub">
-                    {settings.country_region} • {settings.currency_code}
+                    Demo Mode • {settings.currency_code}
                   </div>
                 </div>
               </div>
@@ -182,8 +195,8 @@ export const App: React.FC = () => {
 
             <div className="sidebar-footer">
               <div style={{ fontSize: '0.82rem' }}>
-                <div style={{ fontWeight: 600 }}>Personal Owner Mode</div>
-                <div style={{ color: 'var(--text-muted)' }}>Direct local access (no login)</div>
+                <div style={{ fontWeight: 600 }}>{user.full_name} ({user.username})</div>
+                <div style={{ color: 'var(--text-muted)' }}>Frontend Demo • Saved in Browser</div>
               </div>
 
               <div className="theme-switch" role="group" aria-label="Theme mode">
@@ -206,6 +219,15 @@ export const App: React.FC = () => {
               <button className="btn btn-sm" type="button" onClick={toggleReducedMotion}>
                 {reducedMotion ? 'Motion: Reduced' : 'Motion: Holographic'}
               </button>
+
+              <div style={{ display: 'flex', gap: '6px' }}>
+                <button className="btn btn-sm" type="button" onClick={handleDemoLogout} style={{ flex: 1 }}>
+                  Demo Logout
+                </button>
+                <button className="btn btn-sm btn-danger" type="button" onClick={handleResetDemo} style={{ flex: 1 }}>
+                  Reset Demo
+                </button>
+              </div>
             </div>
           </aside>
 
@@ -231,7 +253,7 @@ export const App: React.FC = () => {
                       {settings.shop_name}
                     </div>
                     <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-                      {NAV_ITEMS.find((n) => n.id === section)?.label} • {settings.currency_symbol}
+                      {NAV_ITEMS.find((n) => n.id === section)?.label} • {settings.currency_symbol} • Demo Mode
                     </div>
                   </div>
                 </div>
@@ -266,15 +288,6 @@ export const App: React.FC = () => {
             </header>
 
             <main className="content-wrap">
-              {ephemeralStorage && (
-                <div className="banner no-print" role="status">
-                  <div>
-                    <strong>Vercel Preview Storage Notice:</strong> This cloud instance is using temporary{' '}
-                    <code>/tmp</code> SQLite storage, which resets when Vercel restarts the serverless function. For
-                    permanent daily shop data, run locally on your shop PC (<code>npm start</code>) or connect a persistent cloud database.
-                  </div>
-                </div>
-              )}
               <SetupBanner settings={settings} user={user} onNavigate={navigate} />
 
               {section === 'dashboard' && (
@@ -331,4 +344,3 @@ export const App: React.FC = () => {
     </div>
   );
 };
-

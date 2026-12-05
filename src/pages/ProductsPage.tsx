@@ -16,6 +16,8 @@ const CATEGORIES = [
   'NPK Complex',
   'Micronutrients',
   'Organic & Bio',
+  'Seeds',
+  'Pesticides',
   'Soil Conditioner',
   'Water Soluble',
   'Other',
@@ -185,6 +187,19 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({ settings, user, init
     }
   };
 
+  const deleteProduct = async (p: Product) => {
+    if (!window.confirm(`Delete demo product "${p.name}" and its batches?`)) return;
+    setError('');
+    setNotice('');
+    try {
+      await apiRequest(`/api/products/${p.id}`, { method: 'DELETE' });
+      setNotice(`Deleted "${p.name}".`);
+      await loadAll();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to delete product.');
+    }
+  };
+
   const openAdjust = (p: Product) => {
     setAdjustProduct(p);
     const prodBatches = batches.filter((b) => b.product_id === p.id);
@@ -334,12 +349,15 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({ settings, user, init
                         {p.reorder_level} {p.unit}
                       </td>
                       <td>
-                        <div style={{ display: 'flex', gap: '6px' }}>
+                        <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
                           <button className="btn btn-sm" type="button" onClick={() => openEdit(p)}>
                             Edit
                           </button>
                           <button className="btn btn-sm" type="button" onClick={() => openAdjust(p)}>
                             Adjust Stock
+                          </button>
+                          <button className="btn btn-sm btn-danger" type="button" onClick={() => deleteProduct(p)}>
+                            Delete
                           </button>
                         </div>
                       </td>

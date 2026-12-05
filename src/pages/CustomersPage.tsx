@@ -105,6 +105,19 @@ export const CustomersPage: React.FC<CustomersPageProps> = ({ settings, initialS
     }
   };
 
+  const deleteCustomer = async (c: Customer) => {
+    if (!window.confirm(`Delete customer "${c.name}"?`)) return;
+    setError('');
+    setNotice('');
+    try {
+      await apiRequest(`/api/customers/${c.id}`, { method: 'DELETE' });
+      setNotice(`Deleted customer "${c.name}".`);
+      await loadCustomers();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not delete customer.');
+    }
+  };
+
   const submitPayment = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!payTarget) return;
@@ -229,6 +242,9 @@ export const CustomersPage: React.FC<CustomersPageProps> = ({ settings, initialS
                         </button>
                         <button className="btn btn-sm" type="button" onClick={() => openEdit(c)}>
                           Edit
+                        </button>
+                        <button className="btn btn-sm btn-danger" type="button" onClick={() => deleteCustomer(c)}>
+                          Delete
                         </button>
                       </div>
                     </td>

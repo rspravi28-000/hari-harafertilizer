@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { apiRequest } from '../api';
-import type { ShopSettings, User } from '../types';
+import type { ShopSettings, User, UserRole } from '../types';
 import { LeafIcon } from './Icons';
 
 interface LoginScreenProps {
@@ -13,26 +13,35 @@ interface LoginScreenProps {
 }
 
 export const LoginScreen: React.FC<LoginScreenProps> = ({ shopBanner, onLoggedIn }) => {
-  const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('');
+  const [username, setUsername] = useState('owner');
+  const [password, setPassword] = useState('demo123');
+  const [role, setRole] = useState<UserRole>('owner');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const signInDemo = async (demoUser: string, demoRole: UserRole) => {
     setError('');
     setLoading(true);
     try {
       const data = await apiRequest<{ user: User; settings: ShopSettings }>('/api/auth/login', {
         method: 'POST',
-        body: JSON.stringify({ username, password }),
+        body: JSON.stringify({
+          username: demoUser.trim() || 'owner',
+          role: demoRole,
+          full_name: demoRole === 'owner' ? 'Demo Shop Owner' : 'Demo Counter Staff',
+        }),
       });
       onLoggedIn(data.user, data.settings);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Sign in failed.');
+      setError(err instanceof Error ? err.message : 'Demo login failed.');
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await signInDemo(username, role);
   };
 
   return (
@@ -46,22 +55,34 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ shopBanner, onLoggedIn
         padding: '20px',
       }}
     >
-      <div className="holo-panel" style={{ width: '100%', maxWidth: '430px', padding: '28px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '18px' }}>
+      <div className="holo-panel" style={{ width: '100%', maxWidth: '450px', padding: '28px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '14px' }}>
           <div className="brand-orb">
             <LeafIcon size={22} />
           </div>
           <div>
             <h1 style={{ fontSize: '1.35rem' }}>{shopBanner.shop_name}</h1>
             <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
-              Fertilizer &amp; Agri-Input Management • {shopBanner.country_region}
+              Fertilizers, Seeds &amp; Pesticides • {shopBanner.country_region}
             </div>
           </div>
         </div>
 
-        <p style={{ margin: '0 0 18px', fontSize: '0.9rem', color: 'var(--text-muted)' }}>
-          Sign in with your shop account. All inventory, purchases, sales, and credit records are saved securely on the server database.
-        </p>
+        <div
+          className="banner"
+          style={{
+            marginBottom: '16px',
+            padding: '10px 12px',
+            borderRadius: '10px',
+            fontSize: '0.82rem',
+          }}
+        >
+          <div>
+            <strong>Demo Login (Frontend-Only):</strong> Not real authentication. All products, stock, customers,
+            sales, and reports are saved locally in your browser&apos;s <code>localStorage</code> and stay saved across
+            page refreshes.
+          </div>
+        </div>
 
         {error && (
           <div className="alert-error" role="alert" style={{ marginBottom: '14px' }}>
@@ -69,50 +90,72 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ shopBanner, onLoggedIn
           </div>
         )}
 
-        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '13px' }}>
           <label className="field">
-            Username
+            Demo Role
+            <select
+              value={role}
+              onChange={(e) => {
+                const nextRole = e.target.value as UserRole;
+                setRole(nextRole);
+                setUsername(nextRole === 'owner' ? 'owner' : 'staff');
+              }}
+            >
+              <option value="owner">Demo Owner (Full Access &amp; Edit/Delete)</option>
+              <option value="staff">Demo Counter Staff (Billing &amp; Inventory)</option>
+            </select>
+          </label>
+
+          <label className="field">
+            Demo Username
             <input
               type="text"
               autoComplete="username"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
-              placeholder="Enter username"
+              placeholder="e.g. owner"
               required
               autoFocus
             />
           </label>
 
           <label className="field">
-            Password
+            Demo Passcode (prefilled — any value works)
             <input
               type="password"
               autoComplete="current-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="Enter password"
-              required
+              placeholder="demo123"
             />
           </label>
 
           <button className="btn btn-primary" type="submit" disabled={loading} style={{ marginTop: '4px', padding: '11px' }}>
-            {loading ? 'Signing in...' : 'Sign In'}
+            {loading ? 'Opening Demo...' : 'Enter Shop Demo'}
           </button>
         </form>
 
-        <div
-          style={{
-            marginTop: '18px',
-            paddingTop: '14px',
-            borderTop: '1px solid rgba(34, 211, 238, 0.14)',
-            fontSize: '0.8rem',
-            color: 'var(--text-muted)',
-          }}
-        >
-          First-time setup? Use the sample Owner or Staff credentials from your Setup Guide, then change the passwords under <strong>Settings &amp; Users</strong>.
+        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginTop: '14px' }}>
+          <button
+            className="btn btn-sm"
+            type="button"
+            disabled={loading}
+            onClick={() => signInDemo('owner', 'owner')}
+            style={{ flex: 1 }}
+          >
+            Quick Demo: Owner
+          </button>
+          <button
+            className="btn btn-sm"
+            type="button"
+            disabled={loading}
+            onClick={() => signInDemo('staff', 'staff')}
+            style={{ flex: 1 }}
+          >
+            Quick Demo: Staff
+          </button>
         </div>
       </div>
     </div>
   );
 };
-

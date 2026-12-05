@@ -9,7 +9,7 @@ interface SettingsPageProps {
   onSettingsUpdated: (next: ShopSettings) => void;
 }
 
-export const SettingsPage: React.FC<SettingsPageProps> = ({ settings, user, whatsappStatus, onSettingsUpdated }) => {
+export const SettingsPage: React.FC<SettingsPageProps> = ({ settings, user, onSettingsUpdated }) => {
   const [form, setForm] = useState({
     shop_name: settings.shop_name,
     country_region: settings.country_region,
@@ -341,33 +341,31 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ settings, user, what
             </div>
           </div>
 
-          {/* WhatsApp Business Platform Status */}
+          {/* Demo Storage & WhatsApp Preview Status */}
           <div className="holo-panel" style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
             <div className="section-header" style={{ marginBottom: 0 }}>
-              <h3 style={{ fontSize: '1.08rem' }}>WhatsApp Business Platform Connection</h3>
-              <span className={`pill ${whatsappStatus?.configured ? 'pill-lime' : 'pill-amber'}`}>
-                {whatsappStatus?.configured ? 'Connected on Server' : 'Needs Server Setup'}
-              </span>
+              <h3 style={{ fontSize: '1.08rem' }}>Frontend Demo Mode (localStorage)</h3>
+              <span className="pill pill-lime">Active in Browser</span>
             </div>
             <p style={{ margin: 0, fontSize: '0.86rem', color: 'var(--text-muted)' }}>
-              For security, WhatsApp access tokens are stored only in server environment variables—never in browser code.
+              All products, batches, customers, receipts, and settings are stored locally in your browser&apos;s{' '}
+              <code>localStorage</code>. Refreshing the page preserves your changes; WhatsApp receipt dispatch runs in
+              local demo simulation mode.
             </p>
-            <div style={{ fontSize: '0.84rem', color: 'var(--text-main)' }}>
-              <div>
-                <strong>Graph API Version:</strong> <code className="mono">{whatsappStatus?.apiVersion || 'v21.0'}</code> •{' '}
-                <strong>Message Mode:</strong> <code className="mono">{whatsappStatus?.messageMode || 'template/text'}</code>
-                {whatsappStatus?.templateName && (
-                  <>
-                    {' '}• <strong>Template:</strong> <code className="mono">{whatsappStatus.templateName}</code>
-                  </>
-                )}
-              </div>
-              <div style={{ marginTop: '8px', color: 'var(--text-muted)' }}>
-                To connect WhatsApp, set <code className="mono">WHATSAPP_ACCESS_TOKEN</code> and{' '}
-                <code className="mono">WHATSAPP_PHONE_NUMBER_ID</code> before starting the server (plus optional{' '}
-                <code className="mono">WHATSAPP_TEMPLATE_NAME</code> and <code className="mono">WHATSAPP_WEBHOOK_VERIFY_TOKEN</code>).
-                See <code>README.md</code> for step-by-step Meta Developer instructions.
-              </div>
+            <div>
+              <button
+                className="btn btn-sm btn-danger"
+                type="button"
+                onClick={async () => {
+                  if (!window.confirm('Reset all demo data back to initial Fertilizer, Seed & Pesticide samples?')) {
+                    return;
+                  }
+                  await apiRequest('/api/demo/reset', { method: 'POST' });
+                  window.location.reload();
+                }}
+              >
+                Reset Demo Data to Sample Defaults
+              </button>
             </div>
           </div>
 

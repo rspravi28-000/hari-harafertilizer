@@ -245,6 +245,19 @@ export const SalesPage: React.FC<SalesPageProps> = ({
     }
   };
 
+  const deleteSale = async (s: Sale) => {
+    if (!window.confirm(`Delete demo receipt "${s.receipt_no}" and restore sold stock?`)) return;
+    setError('');
+    setNotice('');
+    try {
+      await apiRequest(`/api/sales/${s.id}`, { method: 'DELETE' });
+      setNotice(`Deleted receipt "${s.receipt_no}" and restored inventory.`);
+      await loadAll();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not delete receipt.');
+    }
+  };
+
   const completeSale = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
@@ -665,7 +678,7 @@ export const SalesPage: React.FC<SalesPageProps> = ({
                   </label>
                   {!whatsappStatus?.configured && (
                     <div style={{ fontSize: '0.78rem', color: 'var(--amber)' }}>
-                      WhatsApp Business Cloud API is not configured on the server yet. Your sale &amp; PDF receipt will still save, and delivery will be logged as needing setup.
+                      Demo Mode: WhatsApp receipt delivery is simulated locally in your browser without sending real messages.
                     </div>
                   )}
                 </>
@@ -790,6 +803,9 @@ export const SalesPage: React.FC<SalesPageProps> = ({
                       <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
                         <button className="btn btn-sm" type="button" onClick={() => openReceipt(s.id)}>
                           Receipt / Resend
+                        </button>
+                        <button className="btn btn-sm btn-danger" type="button" onClick={() => deleteSale(s)}>
+                          Delete
                         </button>
                         {s.last_whatsapp_status === 'failed' && s.last_whatsapp_id && (
                           <button

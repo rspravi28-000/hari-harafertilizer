@@ -13,6 +13,17 @@ export const BatchesPage: React.FC<BatchesPageProps> = ({ settings }) => {
   const [areas, setAreas] = useState<ShopArea[]>([]);
   const [onlyAvailable, setOnlyAvailable] = useState(true);
   const [showAdd, setShowAdd] = useState(false);
+  const [editingBatch, setEditingBatch] = useState<Batch | null>(null);
+  const [editForm, setEditForm] = useState({
+    batch_number: '',
+    manufacturer: '',
+    area_id: '',
+    remaining_qty: '0',
+    unit_cost: '0',
+    mfg_date: '',
+    expiry_date: '',
+    notes: '',
+  });
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
@@ -90,6 +101,56 @@ export const BatchesPage: React.FC<BatchesPageProps> = ({ settings }) => {
     }
   };
 
+  const openEditBatch = (b: Batch) => {
+    setEditingBatch(b);
+    setEditForm({
+      batch_number: b.batch_number || '',
+      manufacturer: b.manufacturer || '',
+      area_id: b.area_id ? String(b.area_id) : '',
+      remaining_qty: String(b.remaining_qty),
+      unit_cost: String(b.unit_cost),
+      mfg_date: b.mfg_date || '',
+      expiry_date: b.expiry_date || '',
+      notes: b.notes || '',
+    });
+  };
+
+  const saveEditBatch = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingBatch) return;
+    setError('');
+    setNotice('');
+    try {
+      await apiRequest(`/api/batches/${editingBatch.id}`, {
+        method: 'PUT',
+        body: JSON.stringify({
+          ...editForm,
+          area_id: editForm.area_id ? Number(editForm.area_id) : null,
+          remaining_qty: Number(editForm.remaining_qty) || 0,
+          unit_cost: Number(editForm.unit_cost) || 0,
+        }),
+      });
+      setNotice(`Updated batch "${editForm.batch_number || `#${editingBatch.id}`}".`);
+      setEditingBatch(null);
+      await loadData();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not update batch.');
+    }
+  };
+
+  const deleteBatch = async (b: Batch) => {
+    if (!window.confirm(`Delete batch "${b.batch_number || `#${b.id}`}"? Product stock will recalculate.`)) return;
+    setError('');
+    setNotice('');
+    try {
+      await apiRequest(`/api/batches/${b.id}`, { method: 'DELETE' });
+      setNotice(`Deleted batch "${b.batch_number || `#${b.id}`}".`);
+      await loadData();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not delete batch.');
+    }
+  };
+
   const today = todayISO();
   const soonDate = new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
 
@@ -157,6 +218,7 @@ export const BatchesPage: React.FC<BatchesPageProps> = ({ settings }) => {
                 <th className="num">Initial</th>
                 <th className="num">Remaining</th>
                 <th className="num">Unit Cost</th>
+                <th>Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -233,12 +295,22 @@ export const BatchesPage: React.FC<BatchesPageProps> = ({ settings }) => {
                       </span>
                     </td>
                     <td className="num">{formatMoney(b.unit_cost, settings)}</td>
+                    <td>
+                      <div style={{ display: 'flex', gap: '6px' }}>
+                        <button className="btn btn-sm" type="button" onClick={() => openEditBatch(b)}>
+                          Edit
+                        </button>
+                        <button className="btn btn-sm btn-danger" type="button" onClick={() => deleteBatch(b)}>
+                          Delete
+                        </button>
+                      </div>
+                    </td>
                   </tr>
                 );
               })}
               {batches.length === 0 && (
                 <tr>
-                  <td colSpan={10} style={{ textAlign: 'center', color: 'var(--text-muted)', padding: '24px' }}>
+                  <td colSpan={11} style={{ textAlign: 'center', color: 'var(--text-muted)', padding: '24px' }}>
                     No batches match the current filter.
                   </td>
                 </tr>
@@ -247,6 +319,104 @@ export const BatchesPage: React.FC<BatchesPageProps> = ({ settings }) => {
           </table>
         </div>
       </div>
+
+      {editingBatch && (
+        <div className="modal-backdrop" role="dialog" aria-modal="true">
+          <div className="modal-card">
+            <div className="section-header">
+              <h3>Edit Batch — {editingBatch.batch_number || `#${editingBatch.id}`}</h3>
+              <button className="btn btn-sm" type="button" onClick={() => setEditingBatch(null)}>
+                Close
+              </button>
+            </div>
+            <form onSubmit={saveEditBatch} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+              <div className="form-grid">
+                <label className="field">
+                  Lot / Batch Number
+                  <input
+                    value={editForm.batch_number}
+                    onChange={(e) => setEditForm({ ...editForm, batch_number: e.target.value })}
+                  />
+                </label>
+                <label className="field">
+                  Manufacturer
+                  <input
+                    value={editForm.manufacturer}
+                    onChange={(e) => setEditForm({ ...editForm, manufacturer: e.target.value })}
+                  />
+                </label>
+                <label className="field">
+                  Shop Area
+                  <select
+                    value={editForm.area_id}
+                    onChange={(e) => setEditForm({ ...editForm, area_id: e.target.value })}
+                  >
+                    <option value="">Unassigned</option>
+                    {areas.map((a) => (
+                      <option key={a.id} value={a.id}>
+                        {a.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="field">
+                  Remaining Quantity
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    required
+                    value={editForm.remaining_qty}
+                    onChange={(e) => setEditForm({ ...editForm, remaining_qty: e.target.value })}
+                  />
+                </label>
+                <label className="field">
+                  Unit Cost ({settings.currency_symbol})
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    required
+                    value={editForm.unit_cost}
+                    onChange={(e) => setEditForm({ ...editForm, unit_cost: e.target.value })}
+                  />
+                </label>
+                <label className="field">
+                  Mfg Date
+                  <input
+                    type="date"
+                    value={editForm.mfg_date}
+                    onChange={(e) => setEditForm({ ...editForm, mfg_date: e.target.value })}
+                  />
+                </label>
+                <label className="field">
+                  Expiry Date
+                  <input
+                    type="date"
+                    value={editForm.expiry_date}
+                    onChange={(e) => setEditForm({ ...editForm, expiry_date: e.target.value })}
+                  />
+                </label>
+                <label className="field">
+                  Notes
+                  <input
+                    value={editForm.notes}
+                    onChange={(e) => setEditForm({ ...editForm, notes: e.target.value })}
+                  />
+                </label>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
+                <button className="btn" type="button" onClick={() => setEditingBatch(null)}>
+                  Cancel
+                </button>
+                <button className="btn btn-primary" type="submit">
+                  Save Batch Changes
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       {showAdd && (
         <div className="modal-backdrop" role="dialog" aria-modal="true">

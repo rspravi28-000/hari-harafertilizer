@@ -75,6 +75,19 @@ export const SuppliersPage: React.FC<SuppliersPageProps> = ({ settings }) => {
     }
   };
 
+  const deleteSupplier = async (s: Supplier) => {
+    if (!window.confirm(`Delete supplier "${s.name}"?`)) return;
+    setError('');
+    setNotice('');
+    try {
+      await apiRequest(`/api/suppliers/${s.id}`, { method: 'DELETE' });
+      setNotice(`Deleted supplier "${s.name}".`);
+      await loadSuppliers();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not delete supplier.');
+    }
+  };
+
   const viewHistory = async (s: Supplier) => {
     try {
       const res = await apiRequest<{ purchases: Purchase[] }>(`/api/purchases?supplier_id=${s.id}`);
@@ -135,6 +148,9 @@ export const SuppliersPage: React.FC<SuppliersPageProps> = ({ settings }) => {
                       </button>
                       <button className="btn btn-sm" type="button" onClick={() => openEdit(s)}>
                         Edit
+                      </button>
+                      <button className="btn btn-sm btn-danger" type="button" onClick={() => deleteSupplier(s)}>
+                        Delete
                       </button>
                     </div>
                   </td>

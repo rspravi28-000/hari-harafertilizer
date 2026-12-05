@@ -1,20 +1,22 @@
-# HARI HARA FERTILIZERS — Frontend
+# HARI HARA FERTILIZERS — Frontend-Only Demo
 
-Standalone React + Vite + TypeScript frontend for **HARI HARA FERTILIZERS**.
+Standalone React + Vite + TypeScript frontend demo for **HARI HARA FERTILIZERS** (Fertilizers, Seeds & Pesticides).
 
-## Environment Variable
+- Runs **100% in the browser** with no backend server, no `VITE_API_BASE_URL`, and no external database required.
+- All products, batches, purchases, sales receipts, customer ledgers, suppliers, expenses, settings, and demo login sessions persist across browser refreshes via `localStorage`.
 
-Set `VITE_API_BASE_URL` to your running Express backend URL (with no trailing slash):
+## Local Development & Build
 
-```env
-VITE_API_BASE_URL=https://your-backend-url.example.com
+```powershell
+npm install
+npm run dev     # Start Vite dev server
+npm run build   # Build static dist/ bundle
 ```
-
-Leave `VITE_API_BASE_URL` empty during local development (`npm run dev`), where Vite proxies `/api/*` requests to `http://localhost:3000`.
 
 ## Vercel Deployment
 
-1. Import this branch (or the `frontend/` root directory) in Vercel.
-2. Add Environment Variable `VITE_API_BASE_URL` pointing to your deployed backend server.
-3. Add your Vercel frontend URL to `CORS_ORIGIN` on the backend server.
-4. Build command: `npm run build` | Output directory: `dist`.
+Import this branch (`main` / `frontend-only`) directly in Vercel:
+- **Framework Preset**: `Vite`
+- **Build Command**: `npm run build`
+- **Output Directory**: `dist`
+- **Environment Variables**: None required

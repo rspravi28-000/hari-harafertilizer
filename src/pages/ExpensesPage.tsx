@@ -12,6 +12,7 @@ export const ExpensesPage: React.FC<ExpensesPageProps> = ({ settings, user }) =>
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
+  const [editingId, setEditingId] = useState<number | null>(null);
   const [form, setForm] = useState({
     expense_date: todayISO(),
     category: settings.expense_categories[0] || 'Transport & Freight',
@@ -34,24 +35,48 @@ export const ExpensesPage: React.FC<ExpensesPageProps> = ({ settings, user }) =>
     loadExpenses();
   }, []);
 
-  const addExpense = async (e: React.FormEvent) => {
+  const saveExpense = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
     setNotice('');
     try {
-      await apiRequest('/api/expenses', {
-        method: 'POST',
-        body: JSON.stringify({
-          ...form,
-          amount: Number(form.amount),
-        }),
-      });
-      setNotice('Expense recorded.');
+      if (editingId) {
+        await apiRequest(`/api/expenses/${editingId}`, {
+          method: 'PUT',
+          body: JSON.stringify({
+            ...form,
+            amount: Number(form.amount),
+          }),
+        });
+        setNotice('Expense updated.');
+        setEditingId(null);
+      } else {
+        await apiRequest('/api/expenses', {
+          method: 'POST',
+          body: JSON.stringify({
+            ...form,
+            amount: Number(form.amount),
+          }),
+        });
+        setNotice('Expense recorded.');
+      }
       setForm({ ...form, amount: '', vendor: '', notes: '' });
       await loadExpenses();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to add expense.');
+      setError(err instanceof Error ? err.message : 'Failed to save expense.');
     }
+  };
+
+  const startEdit = (ex: Expense) => {
+    setEditingId(ex.id);
+    setForm({
+      expense_date: ex.expense_date,
+      category: ex.category,
+      amount: String(ex.amount),
+      payment_method: ex.payment_method,
+      vendor: ex.vendor,
+      notes: ex.notes,
+    });
   };
 
   const deleteExpense = async (id: number) => {
@@ -80,8 +105,8 @@ export const ExpensesPage: React.FC<ExpensesPageProps> = ({ settings, user }) =>
       {error && <div className="alert-error">{error}</div>}
       {notice && <div className="alert-success">{notice}</div>}
 
-      <form className="holo-panel" onSubmit={addExpense} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-        <h3 style={{ fontSize: '1.05rem' }}>Record New Expense</h3>
+      <form className="holo-panel" onSubmit={saveExpense} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+        <h3 style={{ fontSize: '1.05rem' }}>{editingId ? 'Edit Expense' : 'Record New Expense'}</h3>
         <div className="form-grid">
           <label className="field">
             Date *
@@ -135,9 +160,21 @@ export const ExpensesPage: React.FC<ExpensesPageProps> = ({ settings, user }) =>
             <input value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} placeholder="Details..." />
           </label>
         </div>
-        <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
+          {editingId && (
+            <button
+              className="btn"
+              type="button"
+              onClick={() => {
+                setEditingId(null);
+                setForm({ ...form, amount: '', vendor: '', notes: '' });
+              }}
+            >
+              Cancel Edit
+            </button>
+          )}
           <button className="btn btn-primary" type="submit">
-            + Save Expense
+            {editingId ? 'Save Expense Changes' : '+ Save Expense'}
           </button>
         </div>
       </form>
@@ -173,9 +210,14 @@ export const ExpensesPage: React.FC<ExpensesPageProps> = ({ settings, user }) =>
                   <td>{ex.created_by}</td>
                   {user.role === 'owner' && (
                     <td>
-                      <button className="btn btn-sm btn-danger" type="button" onClick={() => deleteExpense(ex.id)}>
-                        Delete
-                      </button>
+                      <div style={{ display: 'flex', gap: '6px' }}>
+                        <button className="btn btn-sm" type="button" onClick={() => startEdit(ex)}>
+                          Edit
+                        </button>
+                        <button className="btn btn-sm btn-danger" type="button" onClick={() => deleteExpense(ex.id)}>
+                          Delete
+                        </button>
+                      </div>
                     </td>
                   )}
                 </tr>
