@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { apiRequest } from './api';
+import { GlobalSearch, SearchResultItem } from './components/GlobalSearch';
 import { HoloBackdrop } from './components/HoloBackdrop';
 import { LeafIcon, MenuIcon } from './components/Icons';
 import { SetupBanner } from './components/SetupBanner';
@@ -49,6 +50,7 @@ export const App: React.FC = () => {
   const [settings, setSettings] = useState<ShopSettings | null>(null);
   const [whatsappStatus, setWhatsappStatus] = useState<WhatsAppStatusInfo | null>(null);
   const [section, setSection] = useState<NavSection>('dashboard');
+  const [searchFilterHint, setSearchFilterHint] = useState<{ section: NavSection; text: string; id?: number; stamp: number } | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [reducedMotion, setReducedMotion] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
@@ -77,6 +79,16 @@ export const App: React.FC = () => {
   const navigate = (next: NavSection) => {
     setSection(next);
     setMobileMenuOpen(false);
+  };
+
+  const handleGlobalSearchSelect = (item: SearchResultItem) => {
+    setSearchFilterHint({
+      section: item.section,
+      text: item.filterText,
+      id: item.id,
+      stamp: Date.now(),
+    });
+    navigate(item.section);
   };
 
   return (
@@ -168,6 +180,8 @@ export const App: React.FC = () => {
                 </div>
               </div>
 
+              <GlobalSearch settings={settings} onSelectResult={handleGlobalSearchSelect} />
+
               <div className="toolbar">
                 <button className="btn btn-sm" type="button" onClick={() => navigate('purchases')}>
                   + Add Stock
@@ -182,13 +196,40 @@ export const App: React.FC = () => {
               <SetupBanner settings={settings} user={user} onNavigate={navigate} />
 
               {section === 'dashboard' && (
-                <DashboardPage settings={settings} user={user} reducedMotion={reducedMotion} onNavigate={navigate} />
+                <DashboardPage
+                  settings={settings}
+                  user={user}
+                  reducedMotion={reducedMotion}
+                  initialAreaId={searchFilterHint?.section === 'dashboard' ? searchFilterHint.id : undefined}
+                  onNavigate={navigate}
+                />
               )}
-              {section === 'sales' && <SalesPage settings={settings} user={user} whatsappStatus={whatsappStatus} />}
-              {section === 'products' && <ProductsPage settings={settings} user={user} />}
+              {section === 'sales' && (
+                <SalesPage
+                  settings={settings}
+                  user={user}
+                  whatsappStatus={whatsappStatus}
+                  initialReceiptId={searchFilterHint?.section === 'sales' ? searchFilterHint.id : undefined}
+                  jumpStamp={searchFilterHint?.section === 'sales' ? searchFilterHint.stamp : undefined}
+                />
+              )}
+              {section === 'products' && (
+                <ProductsPage
+                  settings={settings}
+                  user={user}
+                  initialSearch={searchFilterHint?.section === 'products' ? searchFilterHint.text : undefined}
+                  jumpStamp={searchFilterHint?.section === 'products' ? searchFilterHint.stamp : undefined}
+                />
+              )}
               {section === 'batches' && <BatchesPage settings={settings} />}
               {section === 'purchases' && <PurchasesPage settings={settings} />}
-              {section === 'customers' && <CustomersPage settings={settings} />}
+              {section === 'customers' && (
+                <CustomersPage
+                  settings={settings}
+                  initialSearch={searchFilterHint?.section === 'customers' ? searchFilterHint.text : undefined}
+                  jumpStamp={searchFilterHint?.section === 'customers' ? searchFilterHint.stamp : undefined}
+                />
+              )}
               {section === 'suppliers' && <SuppliersPage settings={settings} />}
               {section === 'expenses' && <ExpensesPage settings={settings} user={user} />}
               {section === 'reports' && <ReportsPage settings={settings} />}

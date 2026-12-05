@@ -4,6 +4,8 @@ import type { Customer, Sale, ShopSettings } from '../types';
 
 interface CustomersPageProps {
   settings: ShopSettings;
+  initialSearch?: string;
+  jumpStamp?: number;
 }
 
 interface CustomerPayment {
@@ -15,9 +17,15 @@ interface CustomerPayment {
   created_by: string;
 }
 
-export const CustomersPage: React.FC<CustomersPageProps> = ({ settings }) => {
+export const CustomersPage: React.FC<CustomersPageProps> = ({ settings, initialSearch, jumpStamp }) => {
   const [customers, setCustomers] = useState<Customer[]>([]);
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(initialSearch || '');
+
+  useEffect(() => {
+    if (initialSearch !== undefined) {
+      setSearch(initialSearch);
+    }
+  }, [initialSearch, jumpStamp]);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 

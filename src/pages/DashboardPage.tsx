@@ -91,18 +91,30 @@ interface DashboardPageProps {
   settings: ShopSettings;
   user: User;
   reducedMotion?: boolean;
+  initialAreaId?: number;
   onNavigate: (section: NavSection) => void;
 }
 
-export const DashboardPage: React.FC<DashboardPageProps> = ({ settings, reducedMotion = false, onNavigate }) => {
+export const DashboardPage: React.FC<DashboardPageProps> = ({
+  settings,
+  reducedMotion = false,
+  initialAreaId,
+  onNavigate,
+}) => {
   const [data, setData] = useState<DashboardData | null>(null);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
-  const [selectedAreaId, setSelectedAreaId] = useState<number | null>(null);
+  const [selectedAreaId, setSelectedAreaId] = useState<number | null>(initialAreaId ?? null);
   const [selectedProductId, setSelectedProductId] = useState<number | null>(null);
   const [search, setSearch] = useState('');
   const [showDetailedTables, setShowDetailedTables] = useState(false);
+
+  useEffect(() => {
+    if (initialAreaId) {
+      setSelectedAreaId(initialAreaId);
+    }
+  }, [initialAreaId]);
 
   // Rename area modal
   const [renamingArea, setRenamingArea] = useState<DashboardAreaSummary | null>(null);

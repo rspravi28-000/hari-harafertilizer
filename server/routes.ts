@@ -424,6 +424,258 @@ apiRouter.get('/dashboard', (_req, res) => {
 });
 
 // ==========================================
+// GLOBAL SEARCH & SUGGESTIONS
+// ==========================================
+apiRouter.get('/search', (req, res) => {
+  try {
+    const rawQ = String(req.query.q || '').trim();
+    const escaped = rawQ.replace(/[\\%_]/g, '\\$&');
+    const like = `%${escaped}%`;
+    const limitPerGroup = rawQ ? 8 : 3;
+
+    const products = db
+      .prepare(
+        `SELECT id, name, sku, category, npk_grade, manufacturer, unit, stock_qty, selling_price, reorder_level
+         FROM products
+         WHERE (? = '' OR name LIKE ? ESCAPE '\\' OR sku LIKE ? ESCAPE '\\' OR npk_grade LIKE ? ESCAPE '\\' OR category LIKE ? ESCAPE '\\' OR manufacturer LIKE ? ESCAPE '\\')
+         ORDER BY active DESC, name ASC
+         LIMIT ?`
+      )
+      .all(rawQ, like, like, like, like, like, limitPerGroup) as Array<{
+      id: number;
+      name: string;
+      sku: string;
+      category: string;
+      npk_grade: string;
+      manufacturer: string;
+      unit: string;
+      stock_qty: number;
+      selling_price: number;
+      reorder_level: number;
+    }>;
+
+    const customers = db
+      .prepare(
+        `SELECT c.id, c.name, c.phone, c.address,
+                COALESCE((SELECT SUM(s.balance_due) FROM sales s WHERE s.customer_id = c.id), 0) as outstanding_balance
+         FROM customers c
+         WHERE (? = '' OR c.name LIKE ? ESCAPE '\\' OR c.phone LIKE ? ESCAPE '\\' OR c.address LIKE ? ESCAPE '\\' OR c.email LIKE ? ESCAPE '\\')
+         ORDER BY outstanding_balance DESC, c.name ASC
+         LIMIT ?`
+      )
+      .all(rawQ, like, like, like, like, limitPerGroup) as Array<{
+      id: number;
+      name: string;
+      phone: string;
+      address: string;
+      outstanding_balance: number;
+    }>;
+
+    const suppliers = db
+      .prepare(
+        `SELECT id, name, contact_person, phone, address
+         FROM suppliers
+         WHERE (? = '' OR name LIKE ? ESCAPE '\\' OR contact_person LIKE ? ESCAPE '\\' OR phone LIKE ? ESCAPE '\\' OR address LIKE ? ESCAPE '\\')
+         ORDER BY name ASC
+         LIMIT ?`
+      )
+      .all(rawQ, like, like, like, like, limitPerGroup) as Array<{
+      id: number;
+      name: string;
+      contact_person: string;
+      phone: string;
+      address: string;
+    }>;
+
+    const batches = db
+      .prepare(
+        `SELECT b.id, b.batch_number, b.manufacturer, b.remaining_qty, b.expiry_date,
+                p.name as product_name, p.unit, COALESCE(a.name, 'Unassigned') as area_name
+         FROM batches b
+         JOIN products p ON p.id = b.product_id
+         LEFT JOIN areas a ON a.id = b.area_id
+         WHERE (? = '' OR b.batch_number LIKE ? ESCAPE '\\' OR b.manufacturer LIKE ? ESCAPE '\\' OR p.name LIKE ? ESCAPE '\\' OR COALESCE(a.name, '') LIKE ? ESCAPE '\\')
+         ORDER BY b.remaining_qty DESC, b.id DESC
+         LIMIT ?`
+      )
+      .all(rawQ, like, like, like, like, limitPerGroup) as Array<{
+      id: number;
+      batch_number: string;
+      manufacturer: string;
+      remaining_qty: number;
+      expiry_date: string;
+      product_name: string;
+      unit: string;
+      area_name: string;
+    }>;
+
+    const sales = db
+      .prepare(
+        `SELECT s.id, s.receipt_no, s.sale_date, s.total_amount, s.balance_due, s.payment_method,
+                COALESCE(c.name, 'Walk-in Customer') as customer_name
+         FROM sales s
+         LEFT JOIN customers c ON c.id = s.customer_id
+         WHERE (? = '' OR s.receipt_no LIKE ? ESCAPE '\\' OR COALESCE(c.name, 'Walk-in Customer') LIKE ? ESCAPE '\\' OR s.payment_method LIKE ? ESCAPE '\\' OR s.sale_date LIKE ? ESCAPE '\\' OR s.notes LIKE ? ESCAPE '\\')
+         ORDER BY s.id DESC
+         LIMIT ?`
+      )
+      .all(rawQ, like, like, like, like, like, limitPerGroup) as Array<{
+      id: number;
+      receipt_no: string;
+      sale_date: string;
+      total_amount: number;
+      balance_due: number;
+      payment_method: string;
+      customer_name: string;
+    }>;
+
+    const purchases = db
+      .prepare(
+        `SELECT pu.id, pu.invoice_no, pu.purchase_date, pu.total_amount,
+                COALESCE(sup.name, 'Direct / Unlisted') as supplier_name
+         FROM purchases pu
+         LEFT JOIN suppliers sup ON sup.id = pu.supplier_id
+         WHERE (? = '' OR pu.invoice_no LIKE ? ESCAPE '\\' OR COALESCE(sup.name, '') LIKE ? ESCAPE '\\' OR pu.purchase_date LIKE ? ESCAPE '\\' OR pu.notes LIKE ? ESCAPE '\\')
+         ORDER BY pu.id DESC
+         LIMIT ?`
+      )
+      .all(rawQ, like, like, like, like, limitPerGroup) as Array<{
+      id: number;
+      invoice_no: string;
+      purchase_date: string;
+      total_amount: number;
+      supplier_name: string;
+    }>;
+
+    const expenses = db
+      .prepare(
+        `SELECT id, expense_date, category, vendor, amount, notes
+         FROM expenses
+         WHERE (? = '' OR category LIKE ? ESCAPE '\\' OR vendor LIKE ? ESCAPE '\\' OR notes LIKE ? ESCAPE '\\' OR expense_date LIKE ? ESCAPE '\\')
+         ORDER BY id DESC
+         LIMIT ?`
+      )
+      .all(rawQ, like, like, like, like, rawQ ? 6 : 2) as Array<{
+      id: number;
+      expense_date: string;
+      category: string;
+      vendor: string;
+      amount: number;
+      notes: string;
+    }>;
+
+    const areas = db
+      .prepare(
+        `SELECT id, name, description, building_type
+         FROM areas
+         WHERE (? = '' OR name LIKE ? ESCAPE '\\' OR description LIKE ? ESCAPE '\\')
+         ORDER BY sort_order ASC`
+      )
+      .all(rawQ, like, like) as Array<{
+      id: number;
+      name: string;
+      description: string;
+      building_type: string;
+    }>;
+
+    res.json({
+      query: rawQ,
+      results: [
+        ...products.map((p) => ({
+          key: `product-${p.id}`,
+          type: 'product',
+          badge: 'Product',
+          id: p.id,
+          title: p.name,
+          subtitle: `${p.sku}${p.npk_grade ? ` • ${p.npk_grade}` : ''} • Stock: ${p.stock_qty} ${p.unit}`,
+          amount: p.selling_price,
+          isLow: p.stock_qty <= p.reorder_level,
+          section: 'products',
+          filterText: p.name,
+        })),
+        ...customers.map((c) => ({
+          key: `customer-${c.id}`,
+          type: 'customer',
+          badge: 'Customer',
+          id: c.id,
+          title: c.name,
+          subtitle: `${c.phone || 'No phone'}${c.address ? ` • ${c.address}` : ''}`,
+          amount: c.outstanding_balance,
+          amountLabel: c.outstanding_balance > 0.005 ? 'Due' : 'Settled',
+          section: 'customers',
+          filterText: c.name,
+        })),
+        ...suppliers.map((s) => ({
+          key: `supplier-${s.id}`,
+          type: 'supplier',
+          badge: 'Supplier',
+          id: s.id,
+          title: s.name,
+          subtitle: `${s.contact_person || 'No contact'}${s.phone ? ` • ${s.phone}` : ''}`,
+          section: 'suppliers',
+          filterText: s.name,
+        })),
+        ...batches.map((b) => ({
+          key: `batch-${b.id}`,
+          type: 'batch',
+          badge: 'Batch',
+          id: b.id,
+          title: b.batch_number ? `Lot ${b.batch_number}` : `Batch #${b.id} (No lot #)`,
+          subtitle: `${b.product_name} • ${b.area_name} • Rem: ${b.remaining_qty} ${b.unit}${b.expiry_date ? ` • Exp ${b.expiry_date}` : ''}`,
+          section: 'batches',
+          filterText: b.batch_number || b.product_name,
+        })),
+        ...sales.map((s) => ({
+          key: `sale-${s.id}`,
+          type: 'sale',
+          badge: 'Receipt',
+          id: s.id,
+          title: s.receipt_no,
+          subtitle: `${s.customer_name} • ${s.sale_date} • ${s.payment_method}`,
+          amount: s.total_amount,
+          section: 'sales',
+          filterText: s.receipt_no,
+        })),
+        ...purchases.map((pu) => ({
+          key: `purchase-${pu.id}`,
+          type: 'purchase',
+          badge: 'Purchase',
+          id: pu.id,
+          title: pu.invoice_no,
+          subtitle: `${pu.supplier_name} • ${pu.purchase_date}`,
+          amount: pu.total_amount,
+          section: 'purchases',
+          filterText: pu.invoice_no,
+        })),
+        ...expenses.map((ex) => ({
+          key: `expense-${ex.id}`,
+          type: 'expense',
+          badge: 'Expense',
+          id: ex.id,
+          title: ex.category,
+          subtitle: `${ex.expense_date}${ex.vendor ? ` • ${ex.vendor}` : ''}${ex.notes ? ` • ${ex.notes}` : ''}`,
+          amount: ex.amount,
+          section: 'expenses',
+          filterText: ex.category,
+        })),
+        ...areas.map((a) => ({
+          key: `area-${a.id}`,
+          type: 'area',
+          badge: 'Shop Area',
+          id: a.id,
+          title: a.name,
+          subtitle: a.description || a.building_type,
+          section: 'dashboard',
+          filterText: a.name,
+        })),
+      ],
+    });
+  } catch (err) {
+    handleError(res, err);
+  }
+});
+
+// ==========================================
 // SHOP AREAS
 // ==========================================
 apiRouter.get('/areas', (_req, res) => {

@@ -18,6 +18,8 @@ interface SalesPageProps {
   settings: ShopSettings;
   user: User;
   whatsappStatus: WhatsAppStatusInfo | null;
+  initialReceiptId?: number;
+  jumpStamp?: number;
 }
 
 interface CartLine {
@@ -27,7 +29,13 @@ interface CartLine {
   unit_price: string;
 }
 
-export const SalesPage: React.FC<SalesPageProps> = ({ settings, user, whatsappStatus }) => {
+export const SalesPage: React.FC<SalesPageProps> = ({
+  settings,
+  user,
+  whatsappStatus,
+  initialReceiptId,
+  jumpStamp,
+}) => {
   const [tab, setTab] = useState<'pos' | 'history'>('pos');
   const [products, setProducts] = useState<Product[]>([]);
   const [batches, setBatches] = useState<Batch[]>([]);
@@ -82,6 +90,13 @@ export const SalesPage: React.FC<SalesPageProps> = ({ settings, user, whatsappSt
   useEffect(() => {
     loadAll();
   }, []);
+
+  useEffect(() => {
+    if (initialReceiptId) {
+      setTab('history');
+      openReceipt(initialReceiptId);
+    }
+  }, [initialReceiptId, jumpStamp]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

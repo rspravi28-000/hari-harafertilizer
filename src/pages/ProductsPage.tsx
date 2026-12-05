@@ -5,6 +5,8 @@ import type { Batch, Product, ShopSettings, StockMovement, User } from '../types
 interface ProductsPageProps {
   settings: ShopSettings;
   user: User;
+  initialSearch?: string;
+  jumpStamp?: number;
 }
 
 const CATEGORIES = [
@@ -19,13 +21,20 @@ const CATEGORIES = [
   'Other',
 ];
 
-export const ProductsPage: React.FC<ProductsPageProps> = ({ settings, user }) => {
+export const ProductsPage: React.FC<ProductsPageProps> = ({ settings, user, initialSearch, jumpStamp }) => {
   const [products, setProducts] = useState<Product[]>([]);
   const [movements, setMovements] = useState<StockMovement[]>([]);
   const [batches, setBatches] = useState<Batch[]>([]);
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(initialSearch || '');
   const [catFilter, setCatFilter] = useState('All');
   const [tab, setTab] = useState<'catalog' | 'movements'>('catalog');
+
+  useEffect(() => {
+    if (initialSearch !== undefined) {
+      setSearch(initialSearch);
+      setTab('catalog');
+    }
+  }, [initialSearch, jumpStamp]);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
